@@ -1,59 +1,16 @@
-# Samuel's Business Portfolio Website
+# Samuel Majasan — Portfolio
 
-An advanced, flashy portfolio website showcasing services and sample projects.
+A responsive portfolio presenting Samuel's mobile, frontend, full-stack, Shopify, and automation work in a professional, accessible layout.
 
-## Features
+## Run locally
 
-- **Responsive Design**: Works on all devices
-- **Dark/Light Mode**: Toggle between themes
-- **Animated Elements**: Smooth animations and transitions
-- **Project Filtering**: Filter projects by category
-- **Contact Integration**: Direct links to contact methods
-- **Modern UI**: Gradients, particles, and interactive elements
+Open `index.html` in a browser, or serve this folder with any static file server. No build step is required.
 
-## Services Offered
+## Site contents
 
-- Web Development (HTML/CSS/JS)
-- Mobile App Development (Android)
-- Automation Scripts (Python)
-- Browser Extensions
+- Mobile engineering focus featuring React Native, iOS, Flutter, Kotlin, Android, and JavaScript/React experience
+- Existing frontend, backend, e-commerce, developer tooling, and automation qualifications
+- Selected project links and contact form
+- Responsive navigation, keyboard support, and reduced-motion handling
 
-## Sample Projects
-
-- Admin Panel Dashboard (adminpaneldash.netlify.app)
-- Student Dashboard (studentdashsam.netlify.app)
-- Landing Page (landingpagesam1210.netlify.app)
-- Currency Converter (currencyconverter.netlify.app)
-- Tic Tac Toe Game (tictactoe.netlify.app)
-- Photo Gallery Lightbox (photolightbox.netlify.app)
-
-## Launch Instructions
-
-### Netlify Deployment (Recommended)
-
-1. Create a new site on Netlify
-2. Connect your GitHub repository
-3. Set the publish directory to `personal-portfolio-website`
-4. Deploy
-
-### Alternative: GitHub Pages
-
-1. Create a new repository for the portfolio
-2. Upload these files to the repository
-3. Go to Settings > Pages
-4. Set source to "Deploy from a branch"
-5. Select "main" branch and "/ (root)" folder
-6. Your site will be available at `https://yourusername.github.io/repository-name`
-
-## Contact
-
-- Email: samuelmajasan6@gmail.com
-- WhatsApp: +234 706 956 8320
-- Telegram: @Welost5k
-- GitHub: https://github.com/Kuro-sam1210
-
-## Technologies Used
-
-- HTML5
-- CSS3 (with animations)
-- JavaScript (ES6+)
+The contact form submits through FormSubmit to the email address configured in `script.js`.

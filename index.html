@@ -1,885 +1,320 @@
-<!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Samuel - CORE: Biomechanical System Interface</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.9.1/gsap.min.js"></script>
-    
-    <style>
-        /* ========================================================================= */
-        /* 1. THEMATIC STYLES: COLORS & FONTS */
-        /* ========================================================================= */
-        :root {
-            --color-primary: #00ffff; /* Electric Cyan */
-            --color-secondary: #ff00ff; /* Pulsing Magenta */
-            --color-shadow: 0, 255, 255;
-            --global-pulse: 1; /* JS controlled heartbeat */
-            --bg-color: #0d0d0d;
-        }
-
-        /* Theme Variants */
-        [data-theme="neon"] {
-            --color-primary: #00ff00; /* Neon Green */
-            --color-secondary: #8000ff; /* Electric Purple */
-            --color-shadow: 0, 255, 0;
-        }
-
-        [data-theme="retro"] {
-            --color-primary: #ff6b00; /* Retro Orange */
-            --color-secondary: #0080ff; /* Electric Blue */
-            --color-shadow: 255, 107, 0;
-        }
-
-        [data-theme="matrix"] {
-            --color-primary: #00ff00; /* Matrix Green */
-            --color-secondary: #000000; /* Black */
-            --color-shadow: 0, 255, 0;
-            --bg-color: #000000;
-        }
-
-        /* Set the main font for the digital/terminal feel */
-        .font-primary { font-family: 'Space Mono', monospace; }
-        .font-display { font-family: 'Orbitron', sans-serif; }
-
-        body { background-color: var(--bg-color); }
-        .text-primary { color: var(--color-primary); }
-        .bg-primary { background-color: var(--color-primary); }
-        .border-primary { border-color: var(--color-primary); }
-
-        /* ========================================================================= */
-        /* 2. CORE EFFECTS: GLOW, PULSE, & BACKGROUND */
-        /* ========================================================================= */
-        
-        /* Global Glow/Pulse Animation */
-        @keyframes neon-pulse {
-            0%, 100% { 
-                filter: drop-shadow(0 0 5px rgba(var(--color-shadow), 0.5));
-                box-shadow: 0 0 15px rgba(var(--color-shadow), 0.2); 
-            }
-            50% { 
-                filter: drop-shadow(0 0 10px rgba(var(--color-shadow), 0.8));
-                box-shadow: 0 0 30px rgba(var(--color-shadow), 0.4); 
-            }
-        }
-
-        /* Applied to key elements by JS */
-        .system-glow {
-            transition: all 4s ease-in-out; 
-            animation: neon-pulse 4s infinite alternate; 
-        }
-
-        /* Glitch Flicker (for typing/transition) */
-        @keyframes glitch-flicker {
-            0% { transform: translate(0); opacity: 0.9; }
-            25% { transform: translate(1px, -1px); color: var(--color-secondary); opacity: 0.6; }
-            50% { transform: translate(-1px, 1px); color: var(--color-primary); opacity: 0.8; }
-            75% { transform: translate(1px, 0); opacity: 0.6; }
-            100% { transform: translate(-1px, 1px); color: var(--color-primary); opacity: 1; }
-        }
-        .text-glitch { animation: glitch-flicker 0.3s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
-
-        /* Background Circuit Grid (Subtle, complex background) */
-        .circuit-bg {
-            background-image: 
-                linear-gradient(to right, #1f2937 1px, transparent 1px),
-                linear-gradient(to bottom, #1f2937 1px, transparent 1px);
-            background-size: 30px 30px;
-            opacity: 0.1;
-            /* Add a subtle scanline effect for an analog feel */
-            box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.9);
-        }
-
-        /* ========================================================================= */
-        /* 3. COMPONENT STYLES */
-        /* ========================================================================= */
-
-        /* Navigation Links - Wireframe Effect */
-        .nav-link {
-            position: relative;
-            padding-bottom: 4px;
-        }
-        .nav-link::after {
-            content: '';
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            width: 0;
-            height: 2px;
-            background-color: var(--color-primary);
-            transition: width 0.3s ease-out;
-        }
-        .nav-link:hover::after, .nav-link.active::after {
-            width: 100%;
-        }
-
-        /* Data Card (Skills, Services) */
-        .data-card {
-            background-color: #1a1a1a;
-            border: 1px solid #2d2d2d;
-            transition: all 0.3s ease;
-            /* ADD MIN-HEIGHT to prevent squashing */
-            min-height: 280px; /* Ensure sufficient vertical space for all content */
-            border-radius: 0.75rem; /* Match rounded-xl */
-            overflow: hidden; /* Ensure header elements stay within bounds */
-        }
-        .data-card:hover {
-            border-color: var(--color-primary);
-            transform: translateY(-5px);
-            box-shadow: 0 5px 20px rgba(0, 255, 255, 0.2);
-        }
-        .data-card-header {
-            background-color: #2a2a2a;
-            border-bottom: 1px solid #3d3d3d;
-            /* Use flex-col on smaller screens if necessary, or just rely on a slightly bigger gap */
-            flex-direction: row; /* Keep elements side-by-side */
-            flex-wrap: nowrap; /* Prevent wrapping in the header if possible */
-            align-items: flex-start; /* Align header elements neatly to the top */
-            padding: 1.25rem 1rem; /* Increase vertical padding slightly */
-        }
-
-        /* Ensure the header text itself doesn't crowd */
-        .data-card-header h3 {
-            line-height: 1.2;
-            margin-right: 1rem; /* Add space between title and status */
-            word-break: break-word; /* Allow long titles to wrap within their area */
-        }
-
-        /* Intersection Observer Animations */
-        .animate-fade-in, .animate-slide-up { opacity: 0; transition: all 1.2s cubic-bezier(0.19, 1, 0.22, 1); }
-        .animate-slide-up { transform: translateY(50px); }
-        .animate-fade-in.is-visible, .animate-slide-up.is-visible { opacity: 1; transform: translateY(0); }
-
-        /* Breathing Keyframes */
-        @keyframes title-breathe {
-            0%, 100% {
-                transform: scale(1);
-                text-shadow: 0 0 5px rgba(var(--color-shadow), 0.5);
-            }
-            50% {
-                transform: scale(1.01); /* Subtle 1% expansion */
-                text-shadow: 0 0 15px rgba(var(--color-shadow), 0.8),
-                             0 0 30px rgba(255, 0, 255, 0.4); /* Magenta secondary glow */
-            }
-        }
-
-        /* Apply breathing to the main name (Samuel) */
-        .text-breathing {
-            animation: title-breathe 8s ease-in-out infinite;
-        }
-
-        /* Scan reveal effect */
-        #hero-description-scan {
-            opacity: 0;
-            transition: opacity 0.1s linear;
-        }
-
-        #hero-description-scan.scanned {
-            opacity: 1;
-        }
-
-        /* CSS for the Iris/Pupil to interact with the JS */
-        #iris {
-            transition: all 0.2s ease-out; /* Smooth movement when reacting to pupil */
-        }
-        #pupil {
-            transform-origin: 50% 50%; /* Necessary for movement calculations */
-            transition: transform 0.1s ease-out; /* Quick response to mouse */
-        }
-
-        /* NEW CSS FOR FIXED EYE AND CODE STREAM */
-        #code-stream-bg {
-            /* Now Fixed to the viewport */
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 0; /* Keep it below everything */
-            opacity: 0.03;
-            pointer-events: none;
-            overflow: hidden;
-        }
-
-        #observer-eye-container {
-            /* New fixed container for the eye */
-            position: fixed;
-            z-index: 50; /* Above regular content but below header (z-50) */
-            opacity: 0.3; /* Start visible */
-            transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), left 0.6s cubic-bezier(0.4, 0, 0.2, 1), top 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-            pointer-events: none; /* Crucial: Allows clicking through to content */
-        }
-
-        #observer-eye-container:hover {
-            opacity: 1; /* Fade in on hover (if pointer-events wasn't set to none) */
-        }
-
-        /* Style for the new HTML Laser Beam DIV */
-        #laser-beam {
-            position: absolute;
-            /* Center the beam element on the eye: 48px is half of 96px (eye size - margin) */
-            top: 50%;
-            left: 50%;
-            height: 2px; /* Thickness of the beam */
-            width: 0;
-            transform-origin: 0 50%; /* Pivot point is the left edge (eye center) */
-            pointer-events: none;
-            transition: opacity 0.1s; /* Smooth opacity change */
-        }
-
-        @keyframes blink {
-            0%, 90%, 100% { opacity: 1; }
-            95% { opacity: 0.2; }
-        }
-
-        .blink {
-            animation: blink 0.15s ease-in-out;
-        }
-
-        .eye-scanned {
-            box-shadow: 0 0 20px var(--color-primary), 0 0 40px var(--color-secondary);
-            transition: box-shadow 0.5s ease;
-        }
-
-        /* KEYFRAMES for the Glitch Effect */
-        @keyframes text-glitch-scan {
-            0% {
-                transform: translate(0);
-                text-shadow: 0.5px 0 0 var(--color-secondary), -0.5px 0 0 var(--color-primary);
-                filter: brightness(1.2);
-            }
-            14% { transform: translate(-2px, 1px); }
-            15% { transform: translate(4px, -3px); }
-            16% { transform: translate(-4px, 1px); }
-            17% { transform: translate(2px, -2px); }
-            18% { transform: translate(-3px, 0); }
-            20% { transform: translate(1px, 2px); }
-            22% {
-                transform: translate(0);
-                text-shadow: 0 0 8px var(--color-primary);
-                filter: brightness(1);
-            }
-            100% { transform: translate(0); }
-        }
-
-        /* New state for elements that have been randomly corrupted */
-        .corrupted-color {
-            color: var(--color-secondary) !important; /* Forces the error color */
-            background-color: rgba(255, 0, 255, 0.05); /* Subtle background corruption */
-            border: 1px dashed var(--color-secondary); /* Dashed border error */
-        }
-
-        /* The scanning effect class (brief highlight, not permanent) */
-        .scanned {
-            /* Don't permanently force color; use a short highlight and subtle glow */
-            animation: text-glitch-scan 0.4s cubic-bezier(0.4, 0, 0.2, 1) 1 forwards;
-            text-shadow: 0 0 8px var(--color-primary);
-        }
-
-        /* Additional glitch visual classes */
-        .corrupted-pink {
-            color: #ff1fb1 !important;
-            background-color: rgba(255, 0, 170, 0.04);
-            border: 1px dashed rgba(255, 0, 170, 0.3);
-            transition: all 0.25s ease;
-        }
-
-        @keyframes flicker {
-            0% { opacity: 1 }
-            25% { opacity: 0.3 }
-            50% { opacity: 1 }
-            75% { opacity: 0.4 }
-            100% { opacity: 1 }
-        }
-        .glitch-flicker {
-            animation: flicker 0.15s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-        }
-
-        .glitch-blur {
-            filter: blur(3px) contrast(0.9);
-            transition: filter 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .glitch-invert {
-            filter: invert(1) hue-rotate(180deg) saturate(1.2);
-            transition: filter 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .glitch-shake {
-            animation: wiggle 0.8s linear;
-        }
-
-        /* Keep glitch effects subtle and temporary */
-        .glitch-outline {
-            box-shadow: 0 0 8px var(--color-secondary);
-            border: 1px dashed var(--color-secondary);
-        }
-
-        #laser-beam {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 0;
-            height: 2px;
-            background: linear-gradient(90deg, var(--color-primary), transparent);
-            box-shadow: 0 0 10px var(--color-primary);
-            transform-origin: 0 50%;
-            opacity: 0;
-            transition: opacity 0.2s ease;
-            pointer-events: none;
-            z-index: 49;
-        }
-
-        /* Code Bleed Effect - System Corruption Visualization */
-        @keyframes code-bleed-in {
-            0% { opacity: 0; transform: translateY(-10px); }
-            10% { opacity: 1; }
-            90% { opacity: 1; }
-            100% { opacity: 0; transform: translateY(-20px); }
-        }
-
-        .code-bleed {
-            position: fixed;
-            font-family: 'Space Mono', monospace;
-            font-size: 12px;
-            color: var(--color-primary);
-            text-shadow: 0 0 5px var(--color-primary);
-            white-space: nowrap;
-            opacity: 0;
-            z-index: 1000;
-            pointer-events: none;
-            animation: code-bleed-in 8s ease-out forwards;
-            font-weight: bold;
-            letter-spacing: 2px;
-        }
-
-
-        /* Styling for the Particles and Echoes created by the teleport function */
-        .particle {
-            position: fixed;
-            width: 6px;
-            height: 6px;
-            background: radial-gradient(circle, var(--color-secondary), transparent);
-            border-radius: 50%;
-            pointer-events: none;
-            animation: particle-fade 2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
-            z-index: 9999;
-            box-shadow: 0 0 10px var(--color-secondary);
-        }
-
-        .echo-eye {
-            position: fixed;
-            width: 48px;
-            height: 48px;
-            border: 2px solid var(--color-primary);
-            border-radius: 50%;
-            pointer-events: none;
-            animation: echo-ring 1s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-            z-index: 9999;
-            opacity: 0.8;
-            box-shadow: 0 0 15px var(--color-primary);
-        }
-
-        @keyframes particle-fade {
-            0% { 
-                transform: scale(1) translateY(0); 
-                opacity: 1; 
-            }
-            50% {
-                opacity: 0.8;
-            }
-            100% { 
-                transform: scale(0) translateY(-30px); 
-                opacity: 0; 
-            }
-        }
-
-        @keyframes echo-ring {
-            0% { 
-                transform: scale(0.1); 
-                opacity: 0.8;
-                box-shadow: 0 0 5px var(--color-primary);
-            }
-            100% { 
-                transform: scale(3); 
-                opacity: 0;
-                box-shadow: 0 0 25px var(--color-primary);
-            }
-        }
-
-        /* New: Cursor Flicker */
-        #cursor-disruptor {
-            position: fixed;
-            width: 15px;
-            height: 15px;
-            background: transparent;
-            border: 1px solid var(--color-secondary);
-            border-radius: 50%;
-            pointer-events: none;
-            transition: transform 0.1s ease-out, opacity 0.3s ease-out;
-            z-index: 9998; /* Just below the eye */
-            mix-blend-mode: screen; /* Fun glowing effect */
-            opacity: 0;
-        }
-
-        /* New: Data Probes/Raycasting container */
-        #probe-container {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-            z-index: 10; /* Below content, above circuit grid */
-        }
-        .data-probe {
-            position: absolute;
-            height: 2px;
-            width: 0;
-            background: linear-gradient(90deg, transparent 0%, var(--color-secondary) 50%, transparent 100%);
-            opacity: 0;
-            transition: opacity 0.5s, width 1s ease-in-out;
-            transform-origin: left center;
-        }
-
-        /* Three.js Earth Preloader Styles */
-        #preloader {
-            position: fixed;
-            inset: 0;
-            background: #000;
-            z-index: 10000;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            overflow: hidden;
-        }
-
-        #preloader-canvas {
-            position: absolute;
-            inset: 0;
-            z-index: 1;
-        }
-
-        .boot-interface {
-            position: relative;
-            z-index: 2; /* Sits on top of the Earth */
-            pointer-events: none;
-            text-align: center;
-            font-family: 'Space Mono', monospace;
-            color: var(--color-primary);
-        }
-
-        .loading-bar-container {
-            width: 250px;
-            height: 2px;
-            background: rgba(0, 255, 242, 0.2);
-            margin: 20px auto;
-        }
-
-        #progress-fill {
-            width: 0%;
-            height: 2px;
-            background: var(--color-primary);
-            box-shadow: 0 0 15px var(--color-primary);
-            transition: width 0.2s ease-out;
-        }
-
-        /* Scanner Line Effect */
-        .scanner-line {
-            position: absolute;
-            width: 300px;
-            height: 10px;
-            background: linear-gradient(to bottom, transparent, var(--color-primary), transparent);
-            opacity: 0.3;
-            animation: scan 2s infinite;
-        }
-
-        @keyframes scan {
-            0% { top: -100px; }
-            100% { top: 100px; }
-        }
-
-        /* Emergency Glitch Effect */
-        .emergency-glitch {
-            animation: emergency-shake 0.8s ease-in-out;
-        }
-
-        @keyframes emergency-shake {
-            0%, 100% { transform: translateX(0); }
-            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
-            20%, 40%, 60%, 80% { transform: translateX(5px); }
-        }
-
-        /* Observer Shell Layout */
-        #canvas-container {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            z-index: 1; /* Sits behind text, but eye mesh will be prominent */
-        }
-
-        #preloader-ui {
-            position: absolute;
-            z-index: 10;
-            text-align: center;
-            width: 100%;
-        }
-
-        /* The glitch effect for when the Guardian "patches" a bug */
-        .system-patching {
-            filter: hue-rotate(180deg) brightness(1.5);
-            transition: filter 0.2s;
-        }
-
-        /* Extreme chromatic aberration and flicker */
-        .emergency-glitch {
-            animation: rapid-flicker 0.1s infinite;
-            filter: hue-rotate(90deg) contrast(200%);
-        }
-
-        @keyframes rapid-flicker {
-            0% { opacity: 1; transform: translateX(0); }
-            25% { opacity: 0.8; transform: translateX(-5px); }
-            50% { opacity: 0.9; transform: translateX(5px); }
-            75% { opacity: 0.4; transform: scale(1.1); }
-            100% { opacity: 1; transform: translateX(0); }
-        }
-
-    </style>
-</head>
-<body class="bg-gray-900 text-gray-200 font-primary tracking-tight">
-
-    <div id="app">
-        <div id="canvas-container"></div>
-
-        <div id="preloader-ui">
-            <div class="hud-scanner"></div>
-            <h1 class="glitch" data-text="INITIALIZING_GUARDIAN">INITIALIZING_GUARDIAN</h1>
-            <div class="progress-container">
-                <div id="progress-bar"></div>
-            </div>
-            <p id="status-text">MAPPING_NEURAL_NODES..._</p>
-        </div>
-
-        <main id="main-content" style="opacity: 0;">
-
-    <audio id="system-tick-audio" loop preload="auto">
-        <source src="tick.mp3" type="audio/mpeg">
-    </audio>
-
-    <div id="cursor-disruptor"></div>
-
-    <div id="probe-container"></div>
-
-    <div id="code-stream-bg"></div>
-
-
-    <header class="header sticky top-0 z-50 bg-gray-900/90 backdrop-blur-sm border-b border-gray-800 transition-all duration-300">
-        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
-            <h1 class="text-3xl font-display font-bold text-primary transition-colors-all hover:scale-105">
-                <span class="text-secondary">[</span>SAMUEL-CORE<span class="text-secondary">]</span>
-            </h1>
-
-            <ul id="desktop-menu" class="hidden md:flex space-x-8 text-lg font-medium">
-                <li><a href="#about" class="nav-link hover:text-primary transition-colors-all">01: /About</a></li>
-                <li><a href="#skills" class="nav-link hover:text-primary transition-colors-all">02: /Diagnostics</a></li>
-                <li><a href="#services" class="nav-link hover:text-primary transition-colors-all">03: /Capabilities</a></li>
-                <li><a href="#projects" class="nav-link hover:text-primary transition-colors-all">04: /DataLogs</a></li>
-                <li><a href="#contact" class="nav-link hover:text-primary transition-colors-all">05: /CommLink</a></li>
-            </ul>
-
-            <button id="theme-switcher" class="hidden md:block px-3 py-2 bg-secondary text-white font-bold rounded-full hover:bg-pink-300 transition-colors-all system-glow mr-2">THEME</button>
-            <a href="#contact" class="hidden md:block px-5 py-2 bg-primary text-gray-900 font-bold rounded-full hover:bg-cyan-300 transition-colors-all system-glow">INITIATE_COMM</a>
-
-            <button id="menu-toggle" class="md:hidden text-2xl hover:text-primary focus:outline-none">
-                <svg id="icon-open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
-                <svg id="icon-close" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-            </button>
-        </nav>
-        <ul id="mobile-menu" class="md:hidden hidden absolute top-full left-0 w-full bg-gray-900/95 backdrop-blur-md shadow-xl border-t border-gray-800 text-center py-4 space-y-4 text-xl font-medium">
-            <li><a href="#about" class="block py-2 hover:bg-gray-800 hover:text-primary transition-colors-all">01: /About</a></li>
-            <li><a href="#skills" class="block py-2 hover:bg-gray-800 hover:text-primary transition-colors-all">02: /Diagnostics</a></li>
-            <li><a href="#services" class="block py-2 hover:bg-gray-800 hover:text-primary transition-colors-all">03: /Capabilities</a></li>
-            <li><a href="#projects" class="block py-2 hover:bg-gray-800 hover:text-primary transition-colors-all">04: /DataLogs</a></li>
-            <li><a href="#contact" class="block py-2 hover:bg-gray-800 hover:text-primary transition-colors-all">05: /CommLink</a></li>
-            <li><a href="#contact" class="block py-2 px-5 bg-primary text-gray-900 font-bold rounded-full mx-auto w-3/4 mt-4 hover:bg-cyan-300 transition-colors-all system-glow">INITIATE_COMM</a></li>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b1220">
+    <meta
+      name="description"
+      content="Samuel Majasan is a mobile and full-stack developer working with JavaScript, React Native, iOS, Flutter, Kotlin, and modern web technologies."
+    >
+    <title>Samuel Majasan | Mobile &amp; Full-Stack Developer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    >
+    <link rel="stylesheet" href="styles.css">
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <nav class="container nav" aria-label="Main navigation">
+        <a class="brand" href="#home" aria-label="Samuel Majasan, home">
+          <span class="brand-mark" aria-hidden="true">SM</span>
+          <span>Samuel Majasan</span>
+        </a>
+        <button
+          class="nav-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="primary-navigation"
+          aria-label="Open navigation"
+        >
+          <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="primary-navigation">
+          <li><a href="#about">About</a></li>
+          <li><a href="#mobile">Mobile</a></li>
+          <li><a href="#skills">Skills</a></li>
+          <li><a href="#projects">Projects</a></li>
+          <li><a class="nav-contact" href="#contact">Get in touch</a></li>
         </ul>
+      </nav>
     </header>
 
-    <main>
-        <section id="hero" class="relative overflow-hidden pt-32 pb-48 min-h-[90vh] flex items-center">
-            <div id="hero-bg" class="hero-bg circuit-bg absolute inset-0 opacity-15 pointer-events-none transition-all duration-100 ease-linear z-10"></div>
-
-            <div class="absolute inset-0 flex items-center justify-center z-10">
-                <div class="w-96 h-96 bg-primary rounded-full blur-[100px] opacity-10 system-glow"></div>
+    <main id="main">
+      <section class="hero section-shell" id="home" aria-labelledby="hero-title">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="status-dot"></span> Open to mobile engineering opportunities</p>
+            <h1 id="hero-title">Mobile &amp; Full-Stack <span>Developer</span></h1>
+            <p class="hero-lede">
+              I build useful, polished digital products across mobile and web.
+              My toolkit spans JavaScript, React Native, iOS, Flutter, and
+              Kotlin, plus the backend services that bring products together.
+            </p>
+            <div class="hero-actions">
+              <a class="button button-primary" href="#projects">Explore my work <span aria-hidden="true">↗</span></a>
+              <a class="button button-secondary" href="#contact">Contact me</a>
             </div>
-
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-12 z-20 relative">
-                <div class="md:w-3/5 lg:w-1/2 text-center md:text-left animate-fade-in">
-                    <p id="system-status" class="text-lg uppercase tracking-widest font-primary text-secondary mb-4">
-                        [ SYSTEM_CALL: Status.Retrieval... <span class="text-primary">ONLINE</span> ]
-                    </p>
-
-                    <h2 id="hero-main-title" class="text-6xl sm:text-7xl font-display font-extrabold leading-tight text-white mb-4">
-                        <span class="text-primary block">Samuel</span>
-                        <span class="block">The Tech Innovator</span>
-                    </h2>
-
-                    <p id="hero-subtitle" class="text-3xl text-gray-300 mb-8 font-primary font-light text-glitch-placeholder">Initializing...</p>
-
-                    <p id="hero-description-scan" class="text-gray-400 max-w-lg mx-auto md:mx-0 mb-10 animate-fade-in text-lg scanned-target">
-                        Processing complex requirements into functional, scalable, and fully optimized digital architectures. My expertise is the transformation of abstract concepts into deployed, production-ready systems.
-                    </p>
-
-                    <a href="#projects" class="inline-block px-10 py-4 bg-primary text-gray-900 font-extrabold rounded-lg shadow-xl shadow-primary/30 hover:bg-cyan-300 transition-colors-all text-xl system-glow animate-fade-in">
-                        ACCESS DATA LOGS →
-                    </a>
-                </div>
-                <div class="md:w-2/5 lg:w-1/2 mt-12 md:mt-0 animate-fade-in">
-                    <div class="w-full h-80 bg-gray-800 rounded-lg shadow-2xl border-2 border-primary/50 flex items-center justify-center">
-                        <p class="text-primary text-2xl font-primary animate-pulse">RENDER: [ CORE_VISUAL_INTERFACE ]</p>
-                    </div>
-                </div>
+            <ul class="hero-tags" aria-label="Core technologies">
+              <li>JavaScript</li>
+              <li>React Native</li>
+              <li>iOS</li>
+              <li>Flutter</li>
+              <li>Kotlin</li>
+            </ul>
+          </div>
+          <div class="hero-visual" aria-hidden="true">
+            <div class="visual-caption">
+              <span>ENGINEERING FOCUS</span>
+              <span class="visual-indicator"></span>
             </div>
-        </section>
-
-        <section id="about" class="py-24 lg:py-36 bg-gray-900/50 border-t border-b border-gray-800">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <h2 class="text-4xl sm:text-5xl font-display font-bold text-center mb-20 animate-slide-up">
-                    <span class="text-primary">[</span> CORE PROFILE <span class="text-primary">]</span>
-                </h2>
-                <div class="grid md:grid-cols-2 gap-16 items-center">
-                    <div class="text-lg space-y-6 text-gray-300 animate-fade-in">
-                        <p class="text-primary font-bold">// INITIALIZING_BIOGRAPHY_STREAM...</p>
-                        <p>I function as a Full-Stack development unit, possessing a **1 year track record** in building efficient and fault-tolerant digital solutions. My primary data protocols include **React/Next.js (Frontend UI)** and **Node.js/MongoDB (Backend Architecture).**</p>
-                        <p>I operate on a **High-Quality, Zero-Error** philosophy, employing modern development practices (Agile/Scrum) to ensure every deployed solution is scalable and robust. I am ready for **system-level integration** into your team.</p>
-                        <a href="#contact" class="inline-block mt-4 text-primary hover:text-secondary font-semibold underline underline-offset-8 transition-colors duration-300">REQUEST_COLLABORATION_PROTOCOL</a>
-                    </div>
-                    <div class="grid grid-cols-3 gap-6 text-center animate-fade-in">
-                        <div class="data-card p-6 rounded-xl shadow-2xl transition-all border-l-4 border-primary">
-                            <h3 class="text-4xl font-display font-extrabold text-primary system-glow">1</h3>
-                            <p class="text-gray-400 mt-2 text-sm">YEARS_ONLINE</p>
-                        </div>
-                        <div class="data-card p-6 rounded-xl shadow-2xl transition-all border-l-4 border-primary">
-                            <h3 class="text-4xl font-display font-extrabold text-primary system-glow">10+</h3>
-                            <p class="text-gray-400 mt-2 text-sm">PROJECTS_DEPLOYED</p>
-                        </div>
-                        <div class="data-card p-6 rounded-xl shadow-2xl transition-all border-l-4 border-primary">
-                            <h3 class="text-4xl font-display font-extrabold text-primary system-glow">100%</h3>
-                            <p class="text-gray-400 mt-2 text-sm">SATISFACTION_RATING</p>
-                        </div>
-                    </div>
-                </div>
+            <div class="device-card">
+              <div class="device-header"><span>PRODUCT INTERFACES</span><span>01</span></div>
+              <p class="device-title">Built around<br>the people using it.</p>
+              <div class="device-row">
+                <span class="device-icon">UI</span>
+                <span><strong>Clear experiences</strong><small>Responsive and reusable</small></span>
+                <span class="device-check">✓</span>
+              </div>
+              <div class="device-row">
+                <span class="device-icon device-icon-alt">&lt;/&gt;</span>
+                <span><strong>Connected features</strong><small>Interfaces to APIs</small></span>
+                <span class="device-check">✓</span>
+              </div>
+              <div class="device-caption"><span>MOBILE + WEB</span><span>USER-FOCUSED</span></div>
             </div>
-        </section>
-
-        <section id="skills" class="py-24 lg:py-36 bg-gray-800/60 border-b border-gray-700">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <h2 class="text-4xl sm:text-5xl font-display font-bold text-center mb-20 animate-slide-up">
-                    <span class="text-primary">[</span> SYSTEM DIAGNOSTICS <span class="text-primary">]</span>
-                </h2>
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-                    <div class="data-card rounded-xl shadow-xl border border-gray-700 animate-fade-in">
-                        <div class="data-card-header p-4 flex justify-between items-center scanned-target">
-                            <h3 class="text-xl font-display font-semibold text-primary">01: UI_RENDER_UNIT</h3>
-                            <span class="text-sm text-secondary">STATUS: OPTIMAL</span>
-                        </div>
-                        <div class="p-6 space-y-2">
-                            <p class="text-gray-400">Primary Languages: **JS/TS**</p>
-                            <p class="text-gray-400 font-medium">Frameworks: **React, Next.js**</p>
-                            <p class="text-gray-400">Styling: **Tailwind CSS**</p>
-                            <div class="w-full bg-gray-700 h-1 mt-3"><div class="bg-primary h-1 w-[90%] system-glow"></div></div>
-                        </div>
-                    </div>
-                    <div class="data-card rounded-xl shadow-xl border border-gray-700 animate-fade-in" data-delay="100">
-                        <div class="data-card-header p-4 flex justify-between items-center">
-                            <h3 class="text-xl font-display font-semibold text-primary">02: DATA_PROCESSING_UNIT</h3>
-                            <span class="text-sm text-secondary">STATUS: OPTIMAL</span>
-                        </div>
-                        <div class="p-6 space-y-2">
-                            <p class="text-gray-400">Server Run Environment: **Node.js**</p>
-                            <p class="text-gray-400 font-medium">API Layer: **Express.js, GraphQL**</p>
-                            <p class="text-gray-400">Data Storage: **MongoDB**</p>
-                            <div class="w-full bg-gray-700 h-1 mt-3"><div class="bg-primary h-1 w-[85%] system-glow"></div></div>
-                        </div>
-                    </div>
-                    <div class="data-card rounded-xl shadow-xl border border-gray-700 animate-fade-in" data-delay="200">
-                        <div class="data-card-header p-4 flex justify-between items-center">
-                            <h3 class="text-xl font-display font-semibold text-primary">03: DEPLOYMENT_MODULE</h3>
-                            <span class="text-sm text-secondary">STATUS: OPTIMAL</span>
-                        </div>
-                        <div class="p-6 space-y-2">
-                            <p class="text-gray-400">Version Control: **Git, GitHub**</p>
-                            <p class="text-gray-400 font-medium">Containerization: **Docker**</p>
-                            <p class="text-gray-400">Cloud/CI/CD: **AWS, Vercel**</p>
-                            <div class="w-full bg-gray-700 h-1 mt-3"><div class="bg-primary h-1 w-[80%] system-glow"></div></div>
-                        </div>
-                    </div>
-                    <div class="data-card rounded-xl shadow-xl border border-gray-700 animate-fade-in" data-delay="300">
-                        <div class="data-card-header p-4 flex justify-between items-center">
-                            <h3 class="text-xl font-display font-semibold text-primary">04: AUTOMATION_SCRIPT</h3>
-                            <span class="text-sm text-secondary">STATUS: OPTIMAL</span>
-                        </div>
-                        <div class="p-6 space-y-2">
-                            <p class="text-gray-400">Mobile Stack: **Flutter, Kotlin**</p>
-                            <p class="text-gray-400 font-medium">Scripting: **Python**</p>
-                            <p class="text-gray-400">Function: **Data Scraping, Automation**</p>
-                            <div class="w-full bg-gray-700 h-1 mt-3"><div class="bg-primary h-1 w-[95%] system-glow"></div></div>
-                        </div>
-                    </div>
-                </div>
+            <div class="visual-footer">
+              <span>JavaScript · React</span>
+              <span>Flutter · Kotlin</span>
             </div>
-        </section>
-        
-        <section id="services" class="py-24 lg:py-36 bg-gray-900/50 border-t border-b border-gray-800">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <h2 class="text-4xl sm:text-5xl font-display font-bold text-center mb-20 animate-slide-up">
-                    <span class="text-primary">[</span> SYSTEM CAPABILITIES <span class="text-primary">]</span>
-                </h2>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-                    <div class="group data-card p-8 rounded-xl shadow-lg border border-gray-700 hover:border-primary animate-fade-in">
-                        <div class="text-5xl mb-4 text-primary font-display">W.A.</div>
-                        <h3 class="text-2xl font-display font-bold mb-3 text-white">Full-Stack Web Apps</h3>
-                        <p class="text-gray-400">Constructing robust, scalable web platforms using MERN stack and Next.js, built for high concurrency.</p>
-                    </div>
-                    <div class="group data-card p-8 rounded-xl shadow-lg border border-gray-700 hover:border-primary animate-fade-in" data-delay="100">
-                        <div class="text-5xl mb-4 text-primary font-display">C.P.M.</div>
-                        <h3 class="text-2xl font-display font-bold mb-3 text-white">Cross-Platform Mobile</h3>
-                        <p class="text-gray-400">Developing native-quality apps for Android/iOS, leveraging Flutter and native Kotlin for maximum reach.</p>
-                    </div>
-                    <div class="group data-card p-8 rounded-xl shadow-lg border border-gray-700 hover:border-primary animate-fade-in" data-delay="200">
-                        <div class="text-5xl mb-4 text-primary font-display">A.T.</div>
-                        <h3 class="text-2xl font-display font-bold mb-3 text-white">Automation & Tools</h3>
-                        <p class="text-gray-400">Creating custom Python/Node.js scripts to automate tasks, eliminate repetitive labor, and manage data.</p>
-                    </div>
-                    <div class="group data-card p-8 rounded-xl shadow-lg border border-gray-700 hover:border-primary animate-fade-in" data-delay="300">
-                        <div class="text-5xl mb-4 text-primary font-display">E.M.</div>
-                        <h3 class="text-2xl font-display font-bold mb-3 text-white">Custom Extensions</h3>
-                        <p class="text-gray-400">Designing and deploying powerful browser extensions for workflow enhancement and system integration.</p>
-                    </div>
-                </div>
+          </div>
+        </div>
+        <a class="scroll-cue" href="#about"><span aria-hidden="true">↓</span> A little more about me</a>
+      </section>
+
+      <section class="section section-muted" id="about" aria-labelledby="about-title">
+        <div class="container about-grid">
+          <div>
+            <p class="eyebrow">01 / About</p>
+            <h2 id="about-title">Thoughtful engineering, from interface to API.</h2>
+          </div>
+          <div class="about-copy">
+            <p>
+              I’m Samuel, an Information Technology student at the Federal
+              University of Technology, Akure, and a developer who enjoys
+              turning ideas into clear, dependable product experiences.
+            </p>
+            <p>
+              I work across frontend, backend, and mobile development. I value
+              reusable components, responsive layouts, maintainable code, and
+              close collaboration with the people building and using a product.
+            </p>
+            <a class="text-link" href="https://github.com/Kuro-sam1210" target="_blank" rel="noopener noreferrer">
+              More on GitHub <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="mobile" aria-labelledby="mobile-title">
+        <div class="container">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">02 / Mobile engineering</p>
+              <h2 id="mobile-title">Relevant skills for building mobile products.</h2>
             </div>
-        </section>
+            <p class="section-intro">
+              A practical foundation in cross-platform development, native
+              Android, and the interface work that helps an app feel at home
+              on each device.
+            </p>
+          </div>
+          <div class="focus-grid">
+            <article class="focus-card">
+              <span class="card-number">01</span>
+              <h3>Mobile interfaces</h3>
+              <p>
+                React Native and iOS experience, alongside Flutter and Kotlin.
+                I bring a JavaScript and React foundation to building clear,
+                reusable mobile interfaces.
+              </p>
+              <ul class="tag-list">
+                <li>React Native</li><li>iOS</li><li>Flutter</li><li>Kotlin</li>
+              </ul>
+            </article>
+            <article class="focus-card">
+              <span class="card-number">02</span>
+              <h3>Platform-aware thinking</h3>
+              <p>
+                Platform-specific iOS experience, native Android development,
+                and responsive layouts that respect the interaction patterns
+                people expect across devices.
+              </p>
+              <ul class="tag-list">
+                <li>Android</li><li>Responsive UI</li><li>JavaScript</li>
+              </ul>
+            </article>
+            <article class="focus-card">
+              <span class="card-number">03</span>
+              <h3>Product features end to end</h3>
+              <p>
+                Connect interfaces to APIs and data services, troubleshoot
+                issues, and keep code understandable as a product grows.
+              </p>
+              <ul class="tag-list">
+                <li>REST APIs</li><li>Node.js</li><li>MongoDB</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
 
-        <section id="projects" class="py-24 lg:py-36 bg-gray-800/60 border-b border-gray-700">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <h2 class="text-4xl sm:text-5xl font-display font-bold text-center mb-20 animate-slide-up">
-                    <span class="text-primary">[</span> ENCRYPTED DATA LOGS <span class="text-primary">]</span>
-                </h2>
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
-                    <a href="https://adminpaneldash.netlify.app" target="_blank" class="block group animate-fade-in data-card rounded-xl overflow-hidden shadow-2xl transition-all duration-300 hover:scale-[1.03]">
-                        <img src="admin panel dashboard.png" alt="Admin Panel Dashboard" class="w-full h-48 object-cover border-b border-primary/50" loading="lazy">
-                        <div class="p-6">
-                            <h3 class="text-xl font-display font-bold mb-2 text-primary scanned-target">ADMIN PANEL DASHBOARD</h3>
-                            <p class="text-gray-400 text-sm">Log ID: 7A-44B | <span class="text-secondary">STATUS: DEPLOYED</span></p>
-                            <p class="text-gray-400 mt-2">Comprehensive data management interface with live analytics and reporting protocols.</p>
-                        </div>
-                    </a>
-                    <a href="https://wagerwager.netlify.app" target="_blank" class="block group animate-fade-in data-card rounded-xl overflow-hidden shadow-2xl transition-all duration-300 hover:scale-[1.03]">
-                        <img src="wagerwager.png" alt="WagerWager" class="w-full h-48 object-cover border-b border-primary/50" loading="lazy">
-                        <div class="p-6">
-                            <h3 class="text-xl font-display font-bold mb-2 text-primary scanned-target">WAGERWAGER</h3>
-                            <p class="text-gray-400 text-sm">Log ID: 9C-92F | <span class="text-secondary">STATUS: INTERACTIVE</span></p>
-                            <p class="text-gray-400 mt-2">Real-time wagering platform with secure user authentication and dynamic UI/UX.</p>
-                        </div>
-                    </a>
-                    <a href="https://studentdashsam.netlify.app" target="_blank" class="block group animate-fade-in data-card rounded-xl overflow-hidden shadow-2xl transition-all duration-300 hover:scale-[1.03]">
-                        <img src="student dashboard.png" alt="Student Dashboard" class="w-full h-48 object-cover border-b border-primary/50" loading="lazy">
-                        <div class="p-6">
-                            <h3 class="text-xl font-display font-bold mb-2 text-primary scanned-target">STUDENT DASHBOARD</h3>
-                            <p class="text-gray-400 text-sm">Log ID: 2B-11A | <span class="text-secondary">STATUS: MONITORING</span></p>
-                            <p class="text-gray-400 mt-2">Educational management system tracking student progress, grades, and course metrics.</p>
-                        </div>
-                    </a>
-                    <a href="https://marketecomtest.netlify.app" target="_blank" class="block group animate-fade-in data-card rounded-xl overflow-hidden shadow-2xl transition-all duration-300 hover:scale-[1.03]">
-                        <img src="market.png" alt="Market E-commerce" class="w-full h-48 object-cover border-b border-primary/50" loading="lazy">
-                        <div class="p-6">
-                            <h3 class="text-xl font-display font-bold mb-2 text-primary scanned-target">MARKET E-COMMERCE</h3>
-                            <p class="text-gray-400 text-sm">Log ID: 4D-77C | <span class="text-secondary">STATUS: ACTIVE</span></p>
-                            <p class="text-gray-400 mt-2">Full-featured e-commerce platform with product catalog, shopping cart, and payment integration.</p>
-                        </div>
-                    </a>
-                    <a href="https://dashboardnexttype.netlify.app" target="_blank" class="block group animate-fade-in data-card rounded-xl overflow-hidden shadow-2xl transition-all duration-300 hover:scale-[1.03]">
-                        <img src="blackdash.png" alt="Dashboard Next Type" class="w-full h-48 object-cover border-b border-primary/50" loading="lazy">
-                        <div class="p-6">
-                            <h3 class="text-xl font-display font-bold mb-2 text-primary scanned-target">DASHBOARD NEXT TYPE</h3>
-                            <p class="text-gray-400 text-sm">Log ID: 5E-88D | <span class="text-secondary">STATUS: OPERATIONAL</span></p>
-                            <p class="text-gray-400 mt-2">Advanced dashboard interface with real-time data visualization and analytics tools.</p>
-                        </div>
-                    </a>
-                </div>
-                <div class="text-center mt-20 animate-fade-in">
-                    <a href="https://github.com/Kuro-sam1210" target="_blank" class="inline-block px-8 py-3 border-2 border-primary text-primary font-bold rounded-full hover:bg-primary/20 transition-all system-glow">
-                        // VIEW ALL DATA ARCHIVES (GitHub)
-                    </a>
-                </div>
+      <section class="section section-muted" id="skills" aria-labelledby="skills-title">
+        <div class="container">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">03 / Skills</p>
+              <h2 id="skills-title">A broad toolkit, built around shipping useful work.</h2>
             </div>
-        </section>
+            <p class="section-intro">
+              Mobile development is a focus, alongside the full-stack and
+              e-commerce experience I bring to every project.
+            </p>
+          </div>
+          <div class="skills-grid">
+            <article class="skill-group">
+              <h3>Mobile</h3>
+              <p>React Native, iOS, Flutter, Kotlin, Android development</p>
+            </article>
+            <article class="skill-group">
+              <h3>Frontend</h3>
+              <p>JavaScript, TypeScript, React, Next.js, HTML, CSS, Tailwind CSS</p>
+            </article>
+            <article class="skill-group">
+              <h3>Backend &amp; APIs</h3>
+              <p>Node.js, Express, REST APIs, GraphQL, MongoDB, API integrations</p>
+            </article>
+            <article class="skill-group">
+              <h3>Shopify &amp; e-commerce</h3>
+              <p>Liquid, theme customization, Storefront API, app integrations</p>
+            </article>
+            <article class="skill-group">
+              <h3>Tools &amp; delivery</h3>
+              <p>Git, GitHub, Postman, Docker, AWS, Vercel, npm, Chrome DevTools</p>
+            </article>
+            <article class="skill-group">
+              <h3>Automation</h3>
+              <p>Python, data scraping, workflow automation, browser extensions</p>
+            </article>
+          </div>
+        </div>
+      </section>
 
-        <section id="contact" class="py-24 lg:py-36 bg-gray-900/50">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <h2 class="text-4xl sm:text-5xl font-display font-bold text-center mb-20 animate-slide-up">
-                    <span class="text-primary">[</span> INITIATE COMM_LINK <span class="text-primary">]</span>
-                </h2>
-                <div class="grid md:grid-cols-2 gap-16 bg-gray-800/50 p-8 md:p-12 rounded-xl shadow-2xl border border-primary/30 animate-fade-in">
-                    <div class="space-y-8">
-                        <h3 class="text-3xl font-display font-bold text-white mb-6">TRANSMISSION PROTOCOLS</h3>
-                        
-                        <div class="space-y-4">
-                            <div class="flex items-center space-x-4">
-                                <span class="text-2xl text-primary font-display">MAIL:</span>
-                                <span class="text-lg text-gray-300">samuelmajasan6@gmail.com</span>
-                            </div>
-                            <div class="flex items-center space-x-4">
-                                <span class="text-2xl text-primary font-display">COMMS:</span>
-                                <span class="text-lg text-gray-300">+234 706 956 8320 (WhatsApp)</span>
-                            </div>
-                            <div class="flex items-center space-x-4">
-                                <span class="text-2xl text-primary font-display">ALIAS:</span>
-                                <span class="text-lg text-gray-300">@Samuel121004 (Telegram)</span>
-                            </div>
-                        </div>
-
-                        <div class="pt-8 border-t border-gray-700">
-                            <h4 class="text-xl font-display font-semibold text-white mb-4">SYSTEM LINKS</h4>
-                            <div class="flex space-x-6">
-                                <a href="https://github.com/Kuro-sam1210" target="_blank" class="text-2xl text-gray-400 hover:text-primary transition-colors-all">GITHUB</a>
-                                <a href="https://www.linkedin.com/in/samuel-majasan-1714662aa/" target="_blank" class="text-2xl text-gray-400 hover:text-primary transition-colors-all">LINKEDIN</a>
-                            </div>
-                        </div>
-                    </div>
-
-                    <form id="contact-form" class="space-y-6">
-                        <input type="text" name="name" placeholder="[ INPUT: YOUR_IDENTIFIER ]" required class="w-full p-4 bg-gray-900 border border-gray-700 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary placeholder-gray-500 text-white font-primary">
-                        <input type="email" name="email" placeholder="[ INPUT: YOUR_PROTOCOL_ADDRESS ]" required class="w-full p-4 bg-gray-900 border border-gray-700 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary placeholder-gray-500 text-white font-primary">
-                        <textarea name="message" placeholder="[ INPUT: MESSAGE_PAYLOAD ]" required rows="5" class="w-full p-4 bg-gray-900 border border-gray-700 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary placeholder-gray-500 text-white font-primary"></textarea>
-                        <button type="submit" class="w-full py-4 bg-primary text-gray-900 font-extrabold rounded-lg hover:bg-secondary transition-colors-all text-lg system-glow shadow-lg shadow-primary/50">
-                            TRANSMIT_SECURE_MESSAGE
-                        </button>
-                    </form>
-                </div>
+      <section class="section" id="projects" aria-labelledby="projects-title">
+        <div class="container">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">04 / Selected projects</p>
+              <h2 id="projects-title">A few things I’ve built.</h2>
             </div>
-        </section>
+            <a class="text-link desktop-link" href="https://github.com/Kuro-sam1210" target="_blank" rel="noopener noreferrer">
+              View GitHub <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <div class="project-grid">
+            <a class="project-card" href="https://adminpaneldash.netlify.app" target="_blank" rel="noopener noreferrer">
+              <img src="admin%20panel%20dashboard.png" alt="" loading="lazy">
+              <div class="project-copy">
+                <span class="project-type">Dashboard · Web</span>
+                <h3>Admin Panel Dashboard</h3>
+                <p>A data-management interface with analytics and reporting views.</p>
+                <span class="project-link">View project <span aria-hidden="true">↗</span></span>
+              </div>
+            </a>
+            <a class="project-card" href="https://wagerwager.netlify.app" target="_blank" rel="noopener noreferrer">
+              <img src="wagerwager.png" alt="" loading="lazy">
+              <div class="project-copy">
+                <span class="project-type">Product · Web</span>
+                <h3>WagerWager</h3>
+                <p>A real-time platform with user authentication and interactive interfaces.</p>
+                <span class="project-link">View project <span aria-hidden="true">↗</span></span>
+              </div>
+            </a>
+            <a class="project-card" href="https://studentdashsam.netlify.app" target="_blank" rel="noopener noreferrer">
+              <img src="student%20dashboard.png" alt="" loading="lazy">
+              <div class="project-copy">
+                <span class="project-type">Education · Web</span>
+                <h3>Student Dashboard</h3>
+                <p>A dashboard for tracking academic progress, grades, and course information.</p>
+                <span class="project-link">View project <span aria-hidden="true">↗</span></span>
+              </div>
+            </a>
+            <a class="project-card" href="https://marketecomtest.netlify.app" target="_blank" rel="noopener noreferrer">
+              <img src="market.png" alt="" loading="lazy">
+              <div class="project-copy">
+                <span class="project-type">E-commerce · Web</span>
+                <h3>Market E-commerce</h3>
+                <p>An online store experience with product discovery, a cart, and checkout.</p>
+                <span class="project-link">View project <span aria-hidden="true">↗</span></span>
+              </div>
+            </a>
+            <a class="project-card" href="https://dashboardnexttype.netlify.app" target="_blank" rel="noopener noreferrer">
+              <img src="blackdash.png" alt="" loading="lazy">
+              <div class="project-copy">
+                <span class="project-type">Analytics · Web</span>
+                <h3>Dashboard Next Type</h3>
+                <p>An analytics dashboard focused on data visualization and reporting.</p>
+                <span class="project-link">View project <span aria-hidden="true">↗</span></span>
+              </div>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="section contact-section" id="contact" aria-labelledby="contact-title">
+        <div class="container contact-grid">
+          <div>
+            <p class="eyebrow">05 / Contact</p>
+            <h2 id="contact-title">Let’s build something useful.</h2>
+            <p class="contact-intro">
+              I’m open to mobile engineering and full-stack opportunities.
+              Reach out to discuss a role or project.
+            </p>
+            <div class="contact-details">
+              <a href="mailto:samuelmajasan6@gmail.com">samuelmajasan6@gmail.com</a>
+              <a href="tel:+2347069568320">+234 706 956 8320</a>
+            </div>
+            <div class="social-links" aria-label="Professional profiles">
+              <a href="https://github.com/Kuro-sam1210" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+              <a href="https://www.linkedin.com/in/samuel-majasan-1714662aa/" target="_blank" rel="noopener noreferrer">LinkedIn <span aria-hidden="true">↗</span></a>
+              <a href="https://t.me/Samuel121004" target="_blank" rel="noopener noreferrer">Telegram <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+          <form class="contact-form" id="contact-form">
+            <label for="contact-name">Name</label>
+            <input id="contact-name" name="name" type="text" autocomplete="name" required>
+            <label for="contact-email">Email</label>
+            <input id="contact-email" name="email" type="email" autocomplete="email" required>
+            <label for="contact-message">How can I help?</label>
+            <textarea id="contact-message" name="message" rows="5" required></textarea>
+            <button class="button button-primary" type="submit">Send message <span aria-hidden="true">↗</span></button>
+            <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </section>
     </main>
 
-    <footer class="bg-gray-900 border-t border-gray-800 relative">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-center text-gray-500 font-primary">
-            <p>// LOG_END: © 2024 Samuel. CORE_SYSTEM_ONLINE.</p>
-        </div>
-        <button id="feedback-btn" class="fixed bottom-4 right-4 bg-primary text-gray-900 px-3 py-2 rounded-full font-bold text-sm hover:bg-cyan-300 transition-colors system-glow z-40">
-            FEEDBACK
-        </button>
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <p>© <span id="current-year">2026</span> Samuel Majasan</p>
+        <a href="#home">Back to top <span aria-hidden="true">↑</span></a>
+      </div>
     </footer>
-
-        </main>
-    </div>
-
-    <script src="script.js"></script>
-    <script src="eye.js"></script>
-</body>
+  </body>
 </html>
